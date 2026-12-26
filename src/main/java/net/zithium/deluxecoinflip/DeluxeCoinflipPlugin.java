@@ -5,9 +5,11 @@
 
 package net.zithium.deluxecoinflip;
 
-import co.aikar.commands.PaperCommandManager;
 import com.tcoded.folialib.FoliaLib;
 import com.tcoded.folialib.impl.PlatformScheduler;
+import net.leonemc.library.ExtendedLibraryPlugin;
+import net.leonemc.library.annotation.container.ContainerDisable;
+import net.leonemc.library.annotation.container.ContainerEnable;
 import net.zithium.deluxecoinflip.api.CustomStatManager;
 import net.zithium.deluxecoinflip.api.DeluxeCoinflipAPI;
 import net.zithium.deluxecoinflip.cache.ActiveGamesCache;
@@ -33,10 +35,9 @@ import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
+import org.incendo.cloud.exception.NoPermissionException;
 
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -44,7 +45,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
-public class DeluxeCoinflipPlugin extends JavaPlugin implements DeluxeCoinflipAPI {
+public class DeluxeCoinflipPlugin extends ExtendedLibraryPlugin implements DeluxeCoinflipAPI {
 
     private static final int BSTATS_PLUGIN_ID = 20887;
 
@@ -72,8 +73,8 @@ public class DeluxeCoinflipPlugin extends JavaPlugin implements DeluxeCoinflipAP
         return scheduler;
     }
 
-    @Override
-    public void onEnable() {
+    @ContainerEnable
+    public void containerEnable() {
         instance = this;
 
         FoliaLib foliaLib = new FoliaLib(this);
@@ -143,24 +144,11 @@ public class DeluxeCoinflipPlugin extends JavaPlugin implements DeluxeCoinflipAP
 
         shutdownProvider = new DefaultGameShutdownProvider(this);
 
-        final List<String> aliases = getConfigHandler(ConfigType.CONFIG).getConfig().getStringList("settings.command_aliases");
-
-        final PaperCommandManager paperCommandManager = new PaperCommandManager(this);
-        paperCommandManager.getCommandCompletions().registerAsyncCompletion(
-                "providers",
-                completionContext -> economyManager.getEconomyProviders()
-                        .values()
-                        .stream()
-                        .map(EconomyProvider::getDisplayName)
-                        .toList()
+        getCloudCommandManager().getManager().exceptionController().registerHandler(
+                NoPermissionException.class,
+                context -> Messages.NO_PERMISSION.send(context.context().sender())
         );
-        paperCommandManager.getCommandReplacements().addReplacement("main", "coinflip|" + String.join("|", aliases));
-        paperCommandManager.registerCommand(
-                new CoinflipCommand(this).setExceptionHandler((command, registeredCommand, sender, args, throwable) -> {
-                    Messages.NO_PERMISSION.send(sender.getIssuer());
-                    return true;
-                })
-        );
+        registerCommand(new CoinflipCommand(this));
 
         new GameQuitListener(this);
 
@@ -184,8 +172,8 @@ public class DeluxeCoinflipPlugin extends JavaPlugin implements DeluxeCoinflipAP
         }
     }
 
-    @Override
-    public void onDisable() {
+    @ContainerDisable
+    public void containerDisable() {
         if (storageManager != null) {
             shutdownProvider.shutdownAll();
             storageManager.onDisable(true);

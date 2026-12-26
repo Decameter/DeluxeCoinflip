@@ -5,14 +5,6 @@
 
 package net.zithium.deluxecoinflip.command;
 
-import co.aikar.commands.BaseCommand;
-import co.aikar.commands.annotation.CommandAlias;
-import co.aikar.commands.annotation.CommandCompletion;
-import co.aikar.commands.annotation.CommandPermission;
-import co.aikar.commands.annotation.Default;
-import co.aikar.commands.annotation.Description;
-import co.aikar.commands.annotation.Optional;
-import co.aikar.commands.annotation.Subcommand;
 import net.zithium.deluxecoinflip.DeluxeCoinflipPlugin;
 import net.zithium.deluxecoinflip.api.events.CoinflipCreatedEvent;
 import net.zithium.deluxecoinflip.cache.ActiveGamesCache;
@@ -28,15 +20,22 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
+import org.incendo.cloud.annotation.specifier.Greedy;
+import org.incendo.cloud.annotations.Argument;
+import org.incendo.cloud.annotations.Command;
+import org.incendo.cloud.annotations.CommandDescription;
+import org.incendo.cloud.annotations.Permission;
+import org.incendo.cloud.annotations.suggestion.Suggestions;
+import org.incendo.cloud.context.CommandContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@CommandAlias("coinflip|cf")
-@Description("Main command for using DeluxeCoinflip")
-public class CoinflipCommand extends BaseCommand {
+@CommandDescription("Main command for using DeluxeCoinflip")
+public class CoinflipCommand {
 
     private final DeluxeCoinflipPlugin plugin;
     private final EconomyManager economyManager;
@@ -50,7 +49,7 @@ public class CoinflipCommand extends BaseCommand {
         this.activeGamesCache = plugin.getActiveGamesCache();
     }
 
-    @Default
+    @Command("coinflip|cf")
     public void defaultCommand(final CommandSender sender) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("Console cannot open the coinflip GUI, use /coinflip help");
@@ -60,14 +59,14 @@ public class CoinflipCommand extends BaseCommand {
         plugin.getInventoryManager().getGamesGUI().openInventory(player);
     }
 
-    @Subcommand("reload")
-    @CommandPermission("coinflip.reload")
+    @Command("coinflip|cf reload")
+    @Permission("coinflip.reload")
     public void reloadSubCommand(final CommandSender sender) {
         plugin.reload();
         Messages.RELOAD.send(sender);
     }
 
-    @Subcommand("help")
+    @Command("coinflip|cf help")
     public void helpSubCommand(final CommandSender sender) {
         Messages.HELP_DEFAULT.send(sender, "{PROVIDERS}",
             economyManager.getEconomyProviders().values().stream()
@@ -101,14 +100,14 @@ public class CoinflipCommand extends BaseCommand {
 //        sender.sendMessage("");
 //    }
 
-    @Subcommand("toggle")
+    @Command("coinflip|cf toggle")
     public void toggleSubCommand(final CommandSender sender) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("Only players can toggle broadcast messages.");
             return;
         }
 
-        java.util.Optional<PlayerData> playerDataOptional = plugin.getStorageManager().getPlayer(player.getUniqueId());
+        Optional<PlayerData> playerDataOptional = plugin.getStorageManager().getPlayer(player.getUniqueId());
 
         if (playerDataOptional.isEmpty()) {
             sender.sendMessage(TextUtil.color("&cYour player data has not loaded yet, please wait a few moments or relog."));
@@ -125,7 +124,7 @@ public class CoinflipCommand extends BaseCommand {
         }
     }
 
-    @Subcommand("delete|remove")
+    @Command("coinflip|cf delete|remove")
     public void deleteSubCommand(final CommandSender sender) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage("Only players can remove a coinflip game.");
@@ -145,9 +144,18 @@ public class CoinflipCommand extends BaseCommand {
         }
     }
 
-    @Subcommand("create|new")
-    @CommandCompletion("* @providers")
-    public void createSubCommand(final Player player, String amountInput, @Optional String currencyProvider) {
+    @Suggestions("coinflip-providers")
+    public List<String> suggestProviders(final CommandContext<CommandSender> context, final String input) {
+        return economyManager.getEconomyProviders().values().stream()
+            .map(EconomyProvider::getDisplayName)
+            .toList();
+    }
+
+    // The currency is greedy as display names can contain spaces, e.g. "Quest Points".
+    @Command("coinflip|cf create|new <amount> [currency]")
+    public void createSubCommand(final Player player,
+                                 @Argument("amount") final String amountInput,
+                                 @Argument(value = "currency", suggestions = "coinflip-providers") @Greedy final String currencyProvider) {
         final Long parsed = TextUtil.parseAmountToLong(amountInput);
         if (parsed == null) {
             Messages.INVALID_AMOUNT.send(player, "{INPUT}", amountInput);
