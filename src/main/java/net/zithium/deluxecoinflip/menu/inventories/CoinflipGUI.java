@@ -341,9 +341,6 @@ public class CoinflipGUI {
     private void broadcastWinningMessage(long winAmount, long tax, String winner, String loser, String currency, String currencyIdentifier) {
         if (winAmount >= minimumBroadcastWinnings) {
             Messages.COINFLIP_BROADCAST.broadcastCurrency(
-                    player -> plugin.getStorageManager().getPlayer(player.getUniqueId())
-                            .map(PlayerData::isDisplayBroadcastMessages)
-                            .orElse(false),
                     currencyIdentifier,
                     replacePlaceholders(
                             String.valueOf(taxRate),
