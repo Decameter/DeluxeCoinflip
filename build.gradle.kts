@@ -18,12 +18,10 @@ repositories {
     maven("https://repo.codemc.org/repository/maven-public/")
     maven("https://repo.extendedclip.com/releases/")
     maven("https://libraries.minecraft.net/")
-    maven("https://repo.aikar.co/content/groups/aikar/")
     maven("https://repo.rosewooddev.io/repository/public/")
 }
 
 dependencies {
-    implementation("co.aikar:acf-paper:0.5.1-SNAPSHOT")
     implementation("dev.triumphteam:triumph-gui:3.1.13")
     implementation("org.bstats:bstats-bukkit:3.1.0")
     implementation("com.github.ItzSave:ZithiumLibrary:1f5182b77f")
@@ -38,6 +36,7 @@ dependencies {
     compileOnly("com.github.Realizedd:TokenManager:3.2.4") { isTransitive = false }
     compileOnly("net.milkbowl.vault:VaultAPI:1.7")
     compileOnly("org.black_ixx:playerpoints:3.2.6")
+    compileOnly("net.leonemc:Library-Paper:1.0-SNAPSHOT") { isTransitive = false }
     compileOnly("net.leonemc:neon-bukkit:1.0.0-SNAPSHOT") { isTransitive = false }
     compileOnly(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
 }
