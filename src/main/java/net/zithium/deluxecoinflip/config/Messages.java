@@ -9,9 +9,11 @@ import net.zithium.deluxecoinflip.utility.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 
 public enum Messages {
 
@@ -66,11 +68,24 @@ public enum Messages {
      * override for {@code currencyIdentifier} if one is configured (see {@link #sendCurrency}).
      */
     public void broadcastCurrency(String currencyIdentifier, Object... replacements) {
-        if (config == null) {
+        broadcastCurrency(player -> true, currencyIdentifier, replacements);
+    }
+
+    /**
+     * Broadcasts the message to all online players matching {@code filter}. The message is
+     * rendered once and shared between receivers, as rendering is too expensive to repeat per player.
+     */
+    public void broadcastCurrency(Predicate<? super Player> filter, String currencyIdentifier, Object... replacements) {
+        String rendered = render(currencyIdentifier, replacements);
+        if (rendered == null) {
             return;
         }
 
-        Bukkit.getOnlinePlayers().forEach(player -> sendCurrency(player, currencyIdentifier, replacements));
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (filter.test(player)) {
+                player.sendMessage(rendered);
+            }
+        }
     }
 
     public void send(CommandSender receiver, Object... replacements) {
@@ -88,8 +103,22 @@ public enum Messages {
      * @param currencyIdentifier the economy provider identifier, or null/empty for no override lookup
      */
     public void sendCurrency(CommandSender receiver, String currencyIdentifier, Object... replacements) {
-        if (config == null || receiver == null) {
+        if (receiver == null) {
             return;
+        }
+
+        String rendered = render(currencyIdentifier, replacements);
+        if (rendered != null) {
+            receiver.sendMessage(rendered);
+        }
+    }
+
+    /**
+     * Resolves, fills in and colors the message, or returns null if there is nothing to send.
+     */
+    private String render(String currencyIdentifier, Object... replacements) {
+        if (config == null) {
+            return null;
         }
 
         String resolvedPath = resolvePath(currencyIdentifier);
@@ -107,15 +136,11 @@ public enum Messages {
         }
 
         if (message == null || message.isEmpty()) {
-            return;
+            return null;
         }
 
         String colored = TextUtil.color(replace(message, currencyIdentifier, replacements));
-        if (colored == null || colored.isEmpty()) {
-            return;
-        }
-
-        receiver.sendMessage(colored);
+        return colored == null || colored.isEmpty() ? null : colored;
     }
 
     /**

@@ -228,20 +228,15 @@ public class CoinflipCommand extends BaseCommand {
             gameManager.addCoinflipGame(player.getUniqueId(), coinflipGame);
 
             if (config.getBoolean("settings.broadcast-coinflip-creation")) {
-                Bukkit.getOnlinePlayers().forEach(onlinePlayer -> {
-                    java.util.Optional<PlayerData> playerDataOptional = plugin.getStorageManager().getPlayer(onlinePlayer.getUniqueId());
-
-                    if (playerDataOptional.isPresent()) {
-                        PlayerData playerData = playerDataOptional.get();
-                        if (playerData.isDisplayBroadcastMessages()) {
-                            Messages.COINFLIP_CREATED_BROADCAST.sendCurrency(onlinePlayer, finalProvider.getIdentifier(),
-                                "{PLAYER}", player.getName(),
-                                "{CURRENCY}", finalProvider.getDisplayName(),
-                                "{AMOUNT}", TextUtil.numberFormat(amount),
-                                "{AMOUNT_SHORT}", TextUtil.format(amount));
-                        }
-                    }
-                });
+                Messages.COINFLIP_CREATED_BROADCAST.broadcastCurrency(
+                    onlinePlayer -> plugin.getStorageManager().getPlayer(onlinePlayer.getUniqueId())
+                        .map(PlayerData::isDisplayBroadcastMessages)
+                        .orElse(false),
+                    finalProvider.getIdentifier(),
+                    "{PLAYER}", player.getName(),
+                    "{CURRENCY}", finalProvider.getDisplayName(),
+                    "{AMOUNT}", TextUtil.numberFormat(amount),
+                    "{AMOUNT_SHORT}", TextUtil.format(amount));
             }
 
             Messages.CREATED_GAME.sendCurrency(player, finalProvider.getIdentifier(),
