@@ -340,20 +340,19 @@ public class CoinflipGUI {
 
     private void broadcastWinningMessage(long winAmount, long tax, String winner, String loser, String currency, String currencyIdentifier) {
         if (winAmount >= minimumBroadcastWinnings) {
-            for (Player player : Bukkit.getServer().getOnlinePlayers()) {
-                plugin.getStorageManager().getPlayer(player.getUniqueId()).ifPresent(playerData -> {
-                    if (playerData.isDisplayBroadcastMessages()) {
-                        Messages.COINFLIP_BROADCAST.sendCurrency(player, currencyIdentifier, replacePlaceholders(
-                                String.valueOf(taxRate),
-                                tax,
-                                winner,
-                                loser,
-                                currency,
-                                winAmount
-                        ));
-                    }
-                });
-            }
+            Messages.COINFLIP_BROADCAST.broadcastCurrency(
+                    player -> plugin.getStorageManager().getPlayer(player.getUniqueId())
+                            .map(PlayerData::isDisplayBroadcastMessages)
+                            .orElse(false),
+                    currencyIdentifier,
+                    replacePlaceholders(
+                            String.valueOf(taxRate),
+                            tax,
+                            winner,
+                            loser,
+                            currency,
+                            winAmount
+                    ));
         }
     }
 
