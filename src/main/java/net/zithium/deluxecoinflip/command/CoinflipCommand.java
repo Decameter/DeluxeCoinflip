@@ -229,9 +229,6 @@ public class CoinflipCommand extends BaseCommand {
 
             if (config.getBoolean("settings.broadcast-coinflip-creation")) {
                 Messages.COINFLIP_CREATED_BROADCAST.broadcastCurrency(
-                    onlinePlayer -> plugin.getStorageManager().getPlayer(onlinePlayer.getUniqueId())
-                        .map(PlayerData::isDisplayBroadcastMessages)
-                        .orElse(false),
                     finalProvider.getIdentifier(),
                     "{PLAYER}", player.getName(),
                     "{CURRENCY}", finalProvider.getDisplayName(),

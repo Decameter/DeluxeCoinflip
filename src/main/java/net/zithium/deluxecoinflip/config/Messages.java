@@ -5,6 +5,9 @@
 
 package net.zithium.deluxecoinflip.config;
 
+import net.zithium.deluxecoinflip.DeluxeCoinflipPlugin;
+import net.zithium.deluxecoinflip.storage.PlayerData;
+import net.zithium.deluxecoinflip.storage.StorageManager;
 import net.zithium.deluxecoinflip.utility.TextUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -13,7 +16,6 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Predicate;
 
 public enum Messages {
 
@@ -64,25 +66,23 @@ public enum Messages {
     }
 
     /**
-     * Broadcasts the message to all online players, using the currency-specific
-     * override for {@code currencyIdentifier} if one is configured (see {@link #sendCurrency}).
+     * Broadcasts the message to all online players who have coinflip broadcasts enabled, using the
+     * currency-specific override for {@code currencyIdentifier} if one is configured (see {@link #sendCurrency}).
+     * <p>
+     * The message is rendered once and shared between receivers, as rendering is too expensive to repeat per player.
      */
     public void broadcastCurrency(String currencyIdentifier, Object... replacements) {
-        broadcastCurrency(player -> true, currencyIdentifier, replacements);
-    }
-
-    /**
-     * Broadcasts the message to all online players matching {@code filter}. The message is
-     * rendered once and shared between receivers, as rendering is too expensive to repeat per player.
-     */
-    public void broadcastCurrency(Predicate<? super Player> filter, String currencyIdentifier, Object... replacements) {
         String rendered = render(currencyIdentifier, replacements);
         if (rendered == null) {
             return;
         }
 
+        StorageManager storageManager = DeluxeCoinflipPlugin.getInstance().getStorageManager();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (filter.test(player)) {
+            boolean enabled = storageManager.getPlayer(player.getUniqueId())
+                .map(PlayerData::isDisplayBroadcastMessages)
+                .orElse(false);
+            if (enabled) {
                 player.sendMessage(rendered);
             }
         }
